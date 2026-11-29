@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b294a" />
+      <stop offset="100%" stop-color="#07192e" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bgGrad)" />
+  <g transform="translate(256 225) rotate(-32)">
+    <rect x="-125" y="-68" width="210" height="136" rx="28" fill="#dbeafe" stroke="#ffffff" stroke-width="6" />
+    <ellipse cx="-62" cy="0" rx="34" ry="22" fill="#0b294a" />
+    <ellipse cx="22" cy="0" rx="34" ry="22" fill="#0b294a" />
+  </g>
+  <path d="M356 278 C356 254, 388 246, 402 268 C416 246, 448 254, 448 278 C448 312, 402 336, 402 336 C402 336, 356 312, 356 278 Z" fill="#ffffff" />
+  <text x="256" y="428" text-anchor="middle" fill="#93c5fd" font-family="-apple-system, BlinkMacSystemFont, &#39;Segoe UI&#39;, Roboto, sans-serif" font-size="46" font-weight="700" letter-spacing="5">MEDI PLAN</text>
+</svg>
