@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MediPlan" />
+  <meta name="theme-color" content="#0b294a" />
+  <title>MediPlan – Medikamenten-Kalender</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="./icon.svg" alt="MediPlan Icon" class="brand-icon" />
+      <div>
+        <h1>MediPlan</h1>
+        <p class="subtitle">Kalender & Einnahme-Übersicht</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="btnNotifySettings" class="btn btn-secondary" title="Benachrichtigungen">🔔</button>
+      <button id="btnAddMed" class="btn btn-primary">+ Medikament</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="configBanner" class="card banner hidden">
+      <div>
+        <strong>Supabase noch nicht verbunden</strong>
+        <p>Trage oben in <code>app.js</code> deine <code>SUPABASE_URL</code> und deinen <code>SUPABASE_ANON_KEY</code> ein, damit alle Daten synchron gespeichert werden.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="calendar-header">
+        <button id="prevMonth" class="btn btn-icon">◀</button>
+        <h2 id="currentMonthLabel">Monat Jahr</h2>
+        <button id="nextMonth" class="btn btn-icon">▶</button>
+      </div>
+      <div class="weekdays">
+        <span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span>
+      </div>
+      <div id="calendarGrid" class="calendar-grid"></div>
+      <div class="legend">
+        <span><i class="dot dot-done"></i> Alle genommen</span>
+        <span><i class="dot dot-partial"></i> Teilweise</span>
+        <span><i class="dot dot-open"></i> Offen</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-header">
+        <h3 id="selectedDateTitle">Heute</h3>
+        <span id="dayProgressBadge" class="badge">0 / 0</span>
+      </div>
+      <div id="dailyMedList" class="med-list"></div>
+    </section>
+
+    <section class="card">
+      <div class="section-header">
+        <h3>Meine Medikamente</h3>
+      </div>
+      <div id="allMedsList" class="med-list"></div>
+    </section>
+  </main>
+
+  <dialog id="medModal" class="modal">
+    <form id="medForm" method="dialog">
+      <div class="modal-header">
+        <h3 id="medModalTitle">Neues Medikament</h3>
+        <button type="button" id="closeMedModal" class="btn btn-icon">✕</button>
+      </div>
+
+      <input type="hidden" id="medId" />
+
+      <label>Name des Medikaments *
+        <input type="text" id="medName" placeholder="z. B. L-Thyroxin, Abends-Tablette" required />
+      </label>
+
+      <label>Dosierung / Menge *
+        <input type="text" id="medDosage" placeholder="z. B. 1 Tablette, 50 µg" required />
+      </label>
+
+      <label>Häufigkeit *
+        <select id="medFrequency">
+          <option value="daily">Täglich</option>
+          <option value="every_x_days">Alle X Tage (z. B. 14 für alle 2 Wochen)</option>
+          <option value="weekdays">Bestimmte Wochentage</option>
+          <option value="as_needed">Bei Bedarf (keine automatische Erinnerung)</option>
+        </select>
+      </label>
+
+      <div id="intervalGroup" class="sub-group hidden">
+        <label>Alle wie viele Tage?
+          <input type="number" id="medIntervalDays" min="2" max="365" value="14" />
+        </label>
+      </div>
+
+      <div id="weekdaysGroup" class="sub-group hidden">
+        <span>Wochentage auswählen:</span>
+        <div class="weekday-checks">
+          <label><input type="checkbox" value="1" checked /> Mo</label>
+          <label><input type="checkbox" value="2" checked /> Di</label>
+          <label><input type="checkbox" value="3" checked /> Mi</label>
+          <label><input type="checkbox" value="4" checked /> Do</label>
+          <label><input type="checkbox" value="5" checked /> Fr</label>
+          <label><input type="checkbox" value="6" /> Sa</label>
+          <label><input type="checkbox" value="0" /> So</label>
+        </div>
+      </div>
+
+      <label>Startdatum
+        <input type="date" id="medStartDate" required />
+      </label>
+
+      <label>Uhrzeit (für spezifische Erinnerung)
+        <input type="time" id="medTime" />
+      </label>
+
+      <label>Weitere Hinweise (optional)
+        <input type="text" id="medNotes" placeholder="z. B. nüchtern, zum Abendessen" />
+      </label>
+
+      <hr />
+      <h4>Benachrichtigung für dieses Medikament</h4>
+      <label>Erinnerungs-Modus
+        <select id="medNotifyMode">
+          <option value="general">Allgemeine Tages-Erinnerung nutzen</option>
+          <option value="specific">Eigene Benachrichtigung zur Medikamenten-Uhrzeit</option>
+          <option value="both">Beides (Allgemein + eigene Uhrzeit)</option>
+          <option value="none">Keine Benachrichtigung</option>
+        </select>
+      </label>
+
+      <label id="medOffsetGroup">Vorlaufzeit (Minuten vor der Uhrzeit)
+        <input type="number" id="medNotifyOffset" min="0" max="120" value="0" />
+      </label>
+
+      <div class="modal-actions">
+        <button type="button" id="cancelMedModal" class="btn btn-secondary">Abbrechen</button>
+        <button type="submit" class="btn btn-primary">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="notifyModal" class="modal">
+    <form id="notifyForm" method="dialog">
+      <div class="modal-header">
+        <h3>Benachrichtigungen</h3>
+        <button type="button" id="closeNotifyModal" class="btn btn-icon">✕</button>
+      </div>
+
+      <label class="toggle-row">
+        <input type="checkbox" id="generalNotifyEnabled" checked />
+        <span><strong>Allgemeine Tages-Erinnerung</strong> aktivieren</span>
+      </label>
+
+      <label>Uhrzeit für allgemeine Erinnerung
+        <input type="time" id="generalNotifyTime" value="08:00" />
+      </label>
+
+      <label>ntfy.sh Topic für iPhone-Push im Hintergrund
+        <input type="text" id="ntfyTopic" placeholder="z. B. mediplan-dein-geheimer-code" />
+      </label>
+      <p class="hint">Wähle ein schwer erratbares Topic und abonniere genau dieses in der kostenlosen <strong>ntfy</strong>-App auf dem iPhone.</p>
+
+      <div class="modal-actions">
+        <button type="button" id="btnTestNotify" class="btn btn-secondary">Test-Push senden</button>
+        <button type="submit" class="btn btn-primary">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
